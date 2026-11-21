@@ -64,7 +64,8 @@ impl Classifier {
     }
 
     pub fn classify(&self, app: &str, domain: Option<&str>, title: &str) -> Option<i64> {
-        let key = (app.to_string(), domain.map(str::to_string), title.to_string());
+        let title = crate::model::normalize_title(title);
+        let key = (app.to_string(), domain.map(str::to_string), title.clone());
         if let Some(hit) = self.cache.lock().get(&key) {
             return *hit;
         }
@@ -72,7 +73,7 @@ impl Classifier {
             let hit = match m {
                 Matcher::App(p) => p == app,
                 Matcher::Domain(p) => domain.is_some_and(|d| domain_matches(d, p)),
-                Matcher::Title(Ok(re)) => re.is_match(title),
+                Matcher::Title(Ok(re)) => re.is_match(&title),
                 Matcher::Title(Err(sub)) => title.to_lowercase().contains(sub.as_str()),
             };
             hit.then_some(*cat)
@@ -122,6 +123,13 @@ mod tests {
         assert_eq!(c.classify("x", None, "PROJ-1 - JIRA board"), Some(1));
         assert_eq!(c.classify("x", None, "has ([bad inside"), Some(2));
         assert_eq!(c.classify("x", None, "nothing"), None);
+    }
+
+    #[test]
+    fn title_rules_match_unsaved_documents_like_saved_documents() {
+        let c = Classifier::new(vec![r(1, 0, "title", r"^abc\.pdf — Charta$", 1)]);
+        assert_eq!(c.classify("charta", None, "abc.pdf — Charta"), Some(1));
+        assert_eq!(c.classify("charta", None, "abc.pdf * — Charta"), Some(1));
     }
 
     #[test]

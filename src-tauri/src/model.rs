@@ -85,8 +85,24 @@ pub fn prettify(key: &str) -> String {
     out
 }
 
+pub fn normalize_title(title: &str) -> String {
+    const SEPARATORS: &[&str] = &[" — ", " – ", " - ", " | ", " · ", " • ", " :: "];
+
+    for separator in SEPARATORS {
+        if let Some((document, app)) = title.rsplit_once(separator) {
+            if let Some(document) = document.strip_suffix(" *") {
+                return format!("{document}{separator}{app}");
+            }
+        }
+    }
+
+    title.strip_suffix(" *")
+        .map_or_else(|| title.to_string(), str::to_string)
+}
+
 impl RawWindow {
     pub fn into_info(self) -> Option<WindowInfo> {
+        let title = normalize_title(&self.title);
         let exe_key = self.exe.as_deref().map(normalize_exe).filter(|s| !s.is_empty());
         let class_key = self.class.as_deref().map(normalize_class).filter(|s| !s.is_empty());
         let generic = exe_key.as_deref().is_none_or(|k| GENERIC_HOSTS.contains(&k));
@@ -96,7 +112,7 @@ impl RawWindow {
             (_, Some(c)) => c.clone(),
             (Some(e), None) if e == "applicationframehost" => {
 
-                let t = self.title.rsplit(" - ").next().unwrap_or(&self.title).trim().to_lowercase();
+                let t = title.rsplit(" - ").next().unwrap_or(&title).trim().to_lowercase();
                 if t.is_empty() { e.clone() } else { t }
             }
             (Some(e), None) => e.clone(),
@@ -113,7 +129,7 @@ impl RawWindow {
             })
             .unwrap_or_else(|| prettify(&app_key));
 
-        Some(WindowInfo { app_key, display, exe: self.exe, class: self.class, title: self.title })
+        Some(WindowInfo { app_key, display, exe: self.exe, class: self.class, title })
     }
 }
 
@@ -241,5 +257,25 @@ mod tests {
     fn unknown_app_gets_pretty_name() {
         let w = RawWindow { title: "x".into(), exe: Some("/usr/bin/my-cool_app".into()), class: None, pid: None };
         assert_eq!(w.into_info().unwrap().display, "My Cool App");
+    }
+
+    #[test]
+    fn normalizes_unsaved_title_markers() {
+        assert_eq!(normalize_title("abc.pdf * — Charta"), "abc.pdf — Charta");
+        assert_eq!(normalize_title("abc.pdf * - Charta"), "abc.pdf - Charta");
+        assert_eq!(normalize_title("abc.pdf *"), "abc.pdf");
+        assert_eq!(normalize_title("abc.pdf — Charta"), "abc.pdf — Charta");
+        assert_eq!(normalize_title("abc*.pdf — Charta"), "abc*.pdf — Charta");
+    }
+
+    #[test]
+    fn window_info_normalizes_unsaved_title_markers() {
+        let w = RawWindow {
+            title: "abc.pdf * — Charta".into(),
+            exe: Some("/usr/bin/charta".into()),
+            class: None,
+            pid: None,
+        };
+        assert_eq!(w.into_info().unwrap().title, "abc.pdf — Charta");
     }
 }
