@@ -21,11 +21,14 @@
     "undo": "元に戻す"
   },
   "bg": {
-    "away": "離席",
-    "duringAria": "再生中に前面にあったもの",
+    "away": "記録されたAFK",
+    "barExplainer": "バーは音声再生中の前面カテゴリごとの時間を表示します。斜線は記録されたAFK、点線は前面ウィンドウの記録がない時間です。複数の音声ソースの合計時間は重複する場合があります。",
+    "duringAria": "音声再生中の前面カテゴリ、記録されたAFK、未追跡時間",
     "in": "{browser} で",
-    "mostlyAway": "主に離席中 · {time}",
+    "mostlyAway": "主に記録されたAFK中 · {time}",
     "mostlyDuring": "主に {category} 中 · {time}",
+    "mostlyUntracked": "主に前面データなし · {time}",
+    "untracked": "前面データなし",
     "whileFocused": "集中中 {pct}%"
   },
   "calendar": {
@@ -118,8 +121,11 @@
     "done": "閉じる",
     "endedEarly": "{time}・途中で終了",
     "nothing": "記録なし。",
+    "noTrackedActivity": "このセッションでは、カテゴリ分けされたアプリのアクティビティは記録されていません。",
     "onTask": "集中率",
     "pulledAway": "脱線の原因",
+    "quality": "集中の内訳",
+    "categoryTime": "カテゴリ分けされたアプリ時間の割合 · {time}",
     "title": "集中セッションのレポート",
     "workedIn": "作業したアプリ"
   },
@@ -185,7 +191,7 @@
     "apps": "アプリ",
     "background": "バックグラウンド",
     "backgroundHint": "別のウィンドウで作業中に再生されていたメディア",
-    "backgroundNote": "別のものを見ている間に音を出していたもの（音楽、他のタブの動画、ゲーム）と、マイク使用中の通話。スクリーンタイムや目標には含まれません。バーはその間に何をしていたかを示します。",
+    "backgroundNote": "音声と通話はアクティブなスクリーンタイムとは別に表示されます。",
     "changeCategory": "カテゴリを変更",
     "empty": {
       "apps": {

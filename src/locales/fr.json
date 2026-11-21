@@ -22,11 +22,14 @@
     "undo": "Annuler"
   },
   "bg": {
-    "away": "absent",
-    "duringAria": "Ce qui était au premier plan pendant la lecture",
+    "away": "absence enregistrée",
+    "barExplainer": "Chaque barre répartit le temps audio selon la catégorie au premier plan à ce moment-là. Les hachures indiquent une absence enregistrée ; les pointillés, qu’aucune fenêtre au premier plan n’a été enregistrée. Les totaux audio peuvent se chevaucher entre sources.",
+    "duringAria": "Catégorie au premier plan, absence enregistrée et temps sans données pendant la lecture audio",
     "in": "dans {browser}",
-    "mostlyAway": "surtout pendant votre absence · {time}",
+    "mostlyAway": "surtout pendant une absence enregistrée · {time}",
     "mostlyDuring": "surtout pendant {category} · {time}",
+    "mostlyUntracked": "surtout sans données au premier plan · {time}",
+    "untracked": "aucune donnée au premier plan",
     "whileFocused": "{pct} % en concentration"
   },
   "calendar": {
@@ -119,8 +122,11 @@
     "done": "Terminé",
     "endedEarly": "{time}, arrêtée plus tôt",
     "nothing": "Rien d'enregistré.",
+    "noTrackedActivity": "Aucune activité d’application catégorisée n’a été enregistrée pour cette session.",
     "onTask": "sur la tâche",
     "pulledAway": "Distrait par",
+    "quality": "Qualité de concentration",
+    "categoryTime": "Part du temps d’application catégorisé · {time}",
     "title": "Bilan de la session de concentration",
     "workedIn": "Travaillé dans"
   },
@@ -186,7 +192,7 @@
     "apps": "Apps",
     "background": "Arrière-plan",
     "backgroundHint": "Médias lus pendant que vous travailliez dans une autre fenêtre",
-    "backgroundNote": "Tout ce qui a produit du son pendant que vous regardiez autre chose (musique, vidéos dans d'autres onglets, jeux), plus les appels dès que votre micro était utilisé. Jamais compté dans le temps d'écran ni les objectifs. La barre montre ce que vous faisiez pendant ce temps.",
+    "backgroundNote": "L’audio et les appels sont affichés séparément du temps d’écran actif.",
     "changeCategory": "Changer de catégorie",
     "empty": {
       "apps": {

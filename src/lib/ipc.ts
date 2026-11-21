@@ -129,6 +129,20 @@ export interface FocusSessionMetrics {
   medianAppRunMs: number | null;
 }
 
+export interface FocusSessionCategory {
+  id: number | null;
+  kind: Kind;
+  ms: number;
+}
+
+export interface FocusSessionBreakdown {
+  categorizedMs: number;
+  focusMs: number;
+  neutralMs: number;
+  driftMs: number;
+  categories: FocusSessionCategory[];
+}
+
 export interface FocusSessionBaseline {
   sampleCount: number;
   medianSwitchesPerObservedHour: number | null;
@@ -138,6 +152,7 @@ export interface FocusSessionBaseline {
 export interface FocusSessionReport {
   session: FocusSessionSummary;
   metrics: FocusSessionMetrics;
+  breakdown: FocusSessionBreakdown;
   baseline: FocusSessionBaseline;
 }
 
@@ -217,6 +232,7 @@ export interface BackgroundItem extends LedgerItem {
 
   during: [number | null, number][];
   awayMs: number;
+  untrackedMs: number;
 }
 
 export interface DayView {

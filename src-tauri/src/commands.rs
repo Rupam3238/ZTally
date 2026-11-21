@@ -17,7 +17,26 @@ type R<T> = Result<T, String>;
 pub struct FocusSessionReport {
     session: FocusSessionSummary,
     metrics: crate::reconstruct::FocusSessionMetrics,
+    breakdown: FocusSessionBreakdown,
     baseline: FocusSessionBaseline,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FocusSessionBreakdown {
+    categorized_ms: i64,
+    focus_ms: i64,
+    neutral_ms: i64,
+    drift_ms: i64,
+    categories: Vec<FocusSessionCategory>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FocusSessionCategory {
+    id: Option<i64>,
+    kind: String,
+    ms: i64,
 }
 
 #[derive(Serialize)]
@@ -369,12 +388,37 @@ fn focus_sessions(st: State<AppState>) -> R<Vec<FocusSessionSummary>> {
 #[tauri::command]
 fn focus_session_report(st: State<AppState>, id: i64) -> R<FocusSessionReport> {
     st.engine.lock().flush();
+    let c = st.classifier();
     let db = st.db.lock();
     let session = db.focus_by_id(id)?.ok_or_else(|| format!("focus session {id} not found"))?;
     let spans = db.spans_in(session.start, session.end)?;
     let reconstruction = crate::reconstruct::reconstruct_session(session.start, session.end, &spans, session.recovery_gap_ms);
     let reliability = crate::reconstruct::assess_reliability(&reconstruction);
     let metrics = crate::reconstruct::focus_session_metrics(&reconstruction, &reliability);
+    let categories = db.categories()?;
+    let summary = report::summarize(&Ctx::new(&c, &categories), &spans, &[], &[]);
+    let breakdown = FocusSessionBreakdown {
+        categorized_ms: summary.active_ms,
+        focus_ms: summary.productive_ms,
+        neutral_ms: (summary.active_ms - summary.productive_ms - summary.distracting_ms).max(0),
+        drift_ms: summary.distracting_ms,
+        categories: summary
+            .categories
+            .into_iter()
+            .map(|total| {
+                let kind = total
+                    .id
+                    .and_then(|id| categories.iter().find(|category| category.id == id))
+                    .map(|category| category.kind.clone())
+                    .unwrap_or_else(|| "neutral".into());
+                FocusSessionCategory {
+                    id: total.id,
+                    kind,
+                    ms: total.ms,
+                }
+            })
+            .collect(),
+    };
     let prior_sessions = db.focus_sessions()?
         .into_iter()
         .filter(|candidate| candidate.start < session.start && candidate.end <= session.start && candidate.status != "active");
@@ -405,7 +449,12 @@ fn focus_session_report(st: State<AppState>, id: i64) -> R<FocusSessionReport> {
             baseline_metrics.iter().filter_map(|m| m.median_app_run_ms).collect(),
         ),
     };
-    Ok(FocusSessionReport { session: session.into(), metrics, baseline })
+    Ok(FocusSessionReport {
+        session: session.into(),
+        metrics,
+        breakdown,
+        baseline,
+    })
 }
 
 fn median_i64(mut values: Vec<i64>) -> Option<i64> {
@@ -684,6 +733,17 @@ mod tests {
                 switches_per_observed_hour: Some(0.0),
                 median_app_run_ms: Some(10),
             },
+            breakdown: super::FocusSessionBreakdown {
+                categorized_ms: 10,
+                focus_ms: 5,
+                neutral_ms: 3,
+                drift_ms: 2,
+                categories: vec![super::FocusSessionCategory {
+                    id: Some(1),
+                    kind: "productive".into(),
+                    ms: 5,
+                }],
+            },
             baseline: super::FocusSessionBaseline {
                 sample_count: 0,
                 median_switches_per_observed_hour: None,
@@ -697,6 +757,8 @@ mod tests {
             assert!(value["metrics"].get(raw_field).is_none());
         }
         assert_eq!(value["session"]["driftMs"], 0);
+        assert_eq!(value["breakdown"]["focusMs"], 5);
+        assert_eq!(value["breakdown"]["categories"][0]["kind"], "productive");
         for raw_field in ["updatedAtMs", "recoveryGapMs"] {
             assert!(value["session"].get(raw_field).is_none());
         }

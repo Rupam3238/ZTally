@@ -22,11 +22,14 @@
     "undo": "Desfazer"
   },
   "bg": {
-    "away": "ausente",
-    "duringAria": "O que estava em primeiro plano enquanto tocava",
+    "away": "AFK registrado",
+    "barExplainer": "Cada barra divide o tempo de áudio pela categoria que estava em primeiro plano naquele momento. Listras indicam AFK registrado; pontos indicam que nenhuma janela em primeiro plano foi registrada. Os totais de áudio podem se sobrepor entre fontes.",
+    "duringAria": "Categoria em primeiro plano, AFK registrado e tempo sem dados durante o áudio",
     "in": "no {browser}",
-    "mostlyAway": "principalmente enquanto você estava ausente · {time}",
+    "mostlyAway": "principalmente durante AFK registrado · {time}",
     "mostlyDuring": "principalmente durante {category} · {time}",
+    "mostlyUntracked": "principalmente sem dados em primeiro plano · {time}",
+    "untracked": "sem dados em primeiro plano",
     "whileFocused": "{pct}% com foco"
   },
   "calendar": {
@@ -119,8 +122,11 @@
     "done": "Pronto",
     "endedEarly": "{time}, encerrada antes",
     "nothing": "Nada registrado.",
+    "noTrackedActivity": "Nenhuma atividade categorizada de apps foi registrada nesta sessão.",
     "onTask": "na tarefa",
     "pulledAway": "Distraído por",
+    "quality": "Qualidade do foco",
+    "categoryTime": "Parcela do tempo categorizado em apps · {time}",
     "title": "Relatório da sessão de foco",
     "workedIn": "Trabalhou em"
   },
@@ -186,7 +192,7 @@
     "apps": "Apps",
     "background": "Segundo plano",
     "backgroundHint": "Mídia que tocou enquanto você trabalhava em outra janela",
-    "backgroundNote": "Tudo que tocou som enquanto você olhava outra coisa (música, vídeos em outras abas, jogos), mais as chamadas sempre que seu microfone estava em uso. Nunca soma ao tempo de tela nem às metas. A barra mostra o que você fazia enquanto isso.",
+    "backgroundNote": "Áudio e chamadas aparecem separados do tempo de tela ativo.",
     "changeCategory": "Mudar categoria",
     "empty": {
       "apps": {

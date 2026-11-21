@@ -1,6 +1,7 @@
 
 
 import { useEffect, useRef, useState } from "react";
+import { FocusBreakdown } from "./FocusBreakdown";
 import { useT } from "../lib/i18n";
 import { api, type FocusRecord, type FocusSessionReport } from "../lib/ipc";
 import { useStore } from "../lib/store";
@@ -84,6 +85,11 @@ export function FocusReport() {
             <span>Median same-app run</span>
             <strong>{metrics.medianAppRunMs == null ? "—" : fmtDur(metrics.medianAppRunMs)}</strong>
           </div>
+        </div>
+
+        <div className="fr-breakdown">
+          <h3>{t("focusReport.quality")}</h3>
+          <FocusBreakdown breakdown={sessionReport.breakdown} />
         </div>
 
         <div className="fr-apps">

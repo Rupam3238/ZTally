@@ -22,11 +22,14 @@
     "undo": "Undo"
   },
   "bg": {
-    "away": "away",
-    "duringAria": "What was in front while it played",
+    "away": "recorded AFK",
+    "barExplainer": "Each bar splits audio time by the foreground category at the time. Hatched means recorded AFK; dotted means no foreground span was recorded. Audio totals can overlap between sources.",
+    "duringAria": "Foreground category, recorded AFK, and untracked time while audio played",
     "in": "in {browser}",
-    "mostlyAway": "mostly while you were away · {time}",
+    "mostlyAway": "mostly during recorded AFK · {time}",
     "mostlyDuring": "mostly during {category} · {time}",
+    "mostlyUntracked": "mostly with no foreground data · {time}",
+    "untracked": "no foreground data",
     "whileFocused": "{pct}% while focused"
   },
   "calendar": {
@@ -119,8 +122,11 @@
     "done": "Done",
     "endedEarly": "{time}, ended early",
     "nothing": "Nothing recorded.",
+    "noTrackedActivity": "No categorized app activity was recorded for this session.",
     "onTask": "on task",
     "pulledAway": "Pulled away by",
+    "quality": "Focus quality",
+    "categoryTime": "Share of categorized app time · {time}",
     "title": "Focus session report",
     "workedIn": "Worked in"
   },
@@ -186,7 +192,7 @@
     "apps": "Apps",
     "background": "Background",
     "backgroundHint": "Media that played while you worked in another window",
-    "backgroundNote": "Everything that made sound while you looked at something else (music, videos in other tabs, games), plus calls whenever your microphone was in use. Never added to screen time or goals. The bar shows what you were doing meanwhile.",
+    "backgroundNote": "Audio and calls are shown separately from active screen time.",
     "changeCategory": "Change category",
     "empty": {
       "apps": {

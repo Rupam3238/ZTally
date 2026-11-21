@@ -22,11 +22,14 @@
     "undo": "Deshacer"
   },
   "bg": {
-    "away": "ausente",
-    "duringAria": "Qué había en primer plano mientras sonaba",
+    "away": "AFK registrado",
+    "barExplainer": "Cada barra divide el tiempo de audio según la categoría en primer plano en ese momento. El rayado indica ausencia registrada; el punteado, que no se registró ninguna ventana en primer plano. Los totales de audio pueden solaparse entre fuentes.",
+    "duringAria": "Categoría en primer plano, ausencia registrada y tiempo sin datos mientras sonaba el audio",
     "in": "en {browser}",
-    "mostlyAway": "sobre todo mientras estabas ausente · {time}",
+    "mostlyAway": "sobre todo durante ausencia registrada · {time}",
     "mostlyDuring": "sobre todo durante {category} · {time}",
+    "mostlyUntracked": "sobre todo sin datos de primer plano · {time}",
+    "untracked": "sin datos de primer plano",
     "whileFocused": "{pct} % con enfoque"
   },
   "calendar": {
@@ -119,8 +122,11 @@
     "done": "Listo",
     "endedEarly": "{time}, terminada antes",
     "nothing": "Nada registrado.",
+    "noTrackedActivity": "No se registró actividad de aplicaciones categorizada en esta sesión.",
     "onTask": "en la tarea",
     "pulledAway": "Te distrajo",
+    "quality": "Calidad del enfoque",
+    "categoryTime": "Parte del tiempo de apps categorizado · {time}",
     "title": "Informe de la sesión de enfoque",
     "workedIn": "Trabajaste en"
   },
@@ -186,7 +192,7 @@
     "apps": "Apps",
     "background": "Segundo plano",
     "backgroundHint": "Contenido que sonaba mientras trabajabas en otra ventana",
-    "backgroundNote": "Todo lo que sonó mientras mirabas otra cosa (música, vídeos en otras pestañas, juegos), más las llamadas siempre que tu micrófono estaba en uso. Nunca suma al tiempo de pantalla ni a los objetivos. La barra muestra qué hacías mientras tanto.",
+    "backgroundNote": "El audio y las llamadas se muestran aparte del tiempo de pantalla activo.",
     "changeCategory": "Cambiar categoría",
     "empty": {
       "apps": {

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { FocusBreakdown } from "../components/FocusBreakdown";
 import { api, type FocusRecord, type FocusSessionReport } from "../lib/ipc";
+import { useT } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { fmtDur } from "../lib/time";
 
@@ -104,6 +106,7 @@ export function FocusHistory() {
 }
 
 function FocusSessionDetail({ report }: { report: FocusSessionReport }) {
+  const t = useT();
   const session = report.session;
   const metrics = report.metrics;
   const baseline = report.baseline;
@@ -129,6 +132,9 @@ function FocusSessionDetail({ report }: { report: FocusSessionReport }) {
       </div>
 
       <div className="focus-session-panels">
+        <Panel title={t("focusReport.quality")}>
+          <FocusBreakdown breakdown={report.breakdown} />
+        </Panel>
         <Panel title="App-window activity">
           <MetricRow label="Window switches" value={String(metrics.switchCount)} />
           <MetricRow label="Switches per tracked hour" value={metrics.switchesPerObservedHour == null ? "—" : metrics.switchesPerObservedHour.toFixed(1)} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { BackgroundRow } from "../components/BackgroundRow";
 import { Dial } from "../components/Dial";
 import { SwitchHistoryModal } from "../components/SwitchHistoryModal";
@@ -285,7 +285,8 @@ function Ledger({ day, onMenu, onDragStart }: { day: DayView; onMenu: (t: Target
   const [open, setOpen] = useState<string | null>(null);
   const items = tab === "apps" ? day.summary.apps : tab === "sites" ? day.summary.domains : day.summary.background;
   const max = items[0]?.ms ?? 1;
-  const uncategorised = useMemo(() => items.filter((i) => i.cat == null).length, [items]);
+  const sortItems = tab === "background" ? [...day.summary.calls, ...day.summary.background] : items;
+  const uncategorised = sortItems.filter((i) => i.cat == null).length;
 
   return (
     <section className="card ledger" data-tour="ledger">
@@ -305,7 +306,10 @@ function Ledger({ day, onMenu, onDragStart }: { day: DayView; onMenu: (t: Target
       </header>
 
       {tab === "background" && items.length + day.summary.calls.length > 0 && (
-        <p className="ledger-note">{t("ledger.backgroundNote")}</p>
+        <>
+          <p className="ledger-note">{t("ledger.backgroundNote")}</p>
+          <BackgroundLegend items={[...day.summary.calls, ...day.summary.background]} />
+        </>
       )}
       {(tab === "background" ? items.length + day.summary.calls.length === 0 : items.length === 0) ? (
         <Empty icon={tab === "apps" ? "today" : tab === "sites" ? "puzzle" : "music"} title={t(`ledger.empty.${tab}.title`)}>
@@ -319,7 +323,14 @@ function Ledger({ day, onMenu, onDragStart }: { day: DayView; onMenu: (t: Target
                 <Icon name="mic" size={13} /> {t("calls.heading")}
               </li>
               {day.summary.calls.map((it) => (
-                <BackgroundRow key={"call" + it.key} item={it} total={day.summary.callMs} onMenu={(x, y) => onMenu({ kind: "app", key: it.key, label: it.label, cat: it.cat, mixed: false }, x, y)} />
+                <BackgroundRow
+                  key={"call" + it.key}
+                  item={it}
+                  total={day.summary.callMs}
+                  kind="app"
+                  onMenu={onMenu}
+                  onDragStart={onDragStart}
+                />
               ))}
               {day.summary.background.length > 0 && (
                 <li className="ledger-sub">
@@ -334,7 +345,9 @@ function Ledger({ day, onMenu, onDragStart }: { day: DayView; onMenu: (t: Target
                   key={it.key}
                   item={it}
                   total={day.summary.backgroundMs}
-                  onMenu={(x, y) => onMenu({ kind: it.via ? "domain" : "app", key: it.key, label: it.label, cat: it.cat, mixed: false }, x, y)}
+                  kind={it.via ? "domain" : "app"}
+                  onMenu={onMenu}
+                  onDragStart={onDragStart}
                 />
               ))
             : items.map((it, i) => (
@@ -357,6 +370,43 @@ function Ledger({ day, onMenu, onDragStart }: { day: DayView; onMenu: (t: Target
         </ol>
       )}
     </section>
+  );
+}
+
+function BackgroundLegend({ items }: { items: DayView["summary"]["background"] }) {
+  const { categories } = useStore();
+  const catName = useCatName();
+  const t = useT();
+  const categoryIds = new Set(items.flatMap((item) => item.during.filter(([, ms]) => ms > 0).map(([id]) => id)));
+  const hasAway = items.some((item) => item.awayMs > 0);
+  const hasUntracked = items.some((item) => item.untrackedMs > 0);
+
+  return (
+    <div className="bg-breakdown">
+      <span className="bg-breakdown-note">{t("bg.barExplainer")}</span>
+      <div className="bg-legend">
+        {categories.filter((category) => categoryIds.has(category.id)).map((category) => (
+          <span key={category.id} className="bg-legend-item">
+            <i style={{ background: catColor(category) }} /> {catName(category)}
+          </span>
+        ))}
+        {categoryIds.has(null) && (
+          <span className="bg-legend-item">
+            <i style={{ background: catColor(null) }} /> {catName(null)}
+          </span>
+        )}
+        {hasAway && (
+          <span className="bg-legend-item">
+            <i className="away" /> {t("bg.away")}
+          </span>
+        )}
+        {hasUntracked && (
+          <span className="bg-legend-item">
+            <i className="untracked" /> {t("bg.untracked")}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 

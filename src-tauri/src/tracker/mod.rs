@@ -519,6 +519,26 @@ impl Engine {
         self.audio.retain(|k, _| seen.contains(k));
     }
 
+    fn record_away(&mut self, now: i64, idle_ms: u64) -> i64 {
+        let key = SpanKey { app_key: String::new(), title: String::new(), domain: None, afk: true };
+        if self.open.as_ref().is_some_and(|span| span.key == key) {
+            let span = self.open.as_mut().unwrap();
+            span.end = now;
+            if now - span.flushed_end >= FLUSH_EVERY_MS {
+                let _ = self.db.lock().update_span_end(span.id, now);
+                span.flushed_end = now;
+            }
+        } else {
+            let idle_ms = i64::try_from(idle_ms).unwrap_or(i64::MAX);
+            let idle_start = now.saturating_sub(idle_ms);
+            let start = self.open.as_ref().map(|span| idle_start.max(span.start)).unwrap_or(idle_start);
+            self.close(start);
+            let id = self.db.lock().insert_span(start, now, None, "", None, true).unwrap_or(-1);
+            self.open = Some(OpenSpan { id, key, start, end: now, flushed_end: now });
+        }
+        self.open.as_ref().map(|span| span.start).unwrap_or(now)
+    }
+
     pub fn tick(&mut self, obs: Observation, settings: &Settings) {
         let now = obs.now;
 
@@ -529,7 +549,9 @@ impl Engine {
         }
         self.last_tick = Some(now);
         let idle = obs.idle_ms.unwrap_or(0);
+        let threshold = settings.idle_threshold_s.max(30).saturating_mul(1000);
 
+        let no_window = obs.window.is_none();
         let info = if obs.paused { None } else { obs.window.and_then(RawWindow::into_info) };
         let info = info.filter(|w| !settings.ignored_apps.iter().any(|a| a == &w.app_key));
 
@@ -542,8 +564,13 @@ impl Engine {
         }
 
         let Some(info) = info else {
-            self.close(now);
-            self.current = Current { state: if obs.paused { "paused" } else { "none" }.into(), since: now, idle_ms: idle, ..Default::default() };
+            if no_window && !obs.paused && idle >= threshold {
+                let since = self.record_away(now, idle);
+                self.current = Current { state: "away".into(), since, idle_ms: idle, ..Default::default() };
+            } else {
+                self.close(now);
+                self.current = Current { state: if obs.paused { "paused" } else { "none" }.into(), since: now, idle_ms: idle, ..Default::default() };
+            }
             return;
         };
 
@@ -577,15 +604,15 @@ impl Engine {
             || settings.media_apps.iter().any(|m| {
                 m == &info.app_key || domain.as_deref().is_some_and(|d| crate::classify::domain_matches(d, m))
             });
-        let threshold = settings.idle_threshold_s.max(30) * 1000;
         let away = !media && idle >= threshold;
 
-        let key = if away {
-            SpanKey { app_key: String::new(), title: String::new(), domain: None, afk: true }
-        } else {
-            SpanKey { app_key: info.app_key.clone(), title, domain: domain.clone(), afk: false }
-        };
+        if away {
+            let since = self.record_away(now, idle);
+            self.current = Current { state: "away".into(), since, idle_ms: idle, ..Default::default() };
+            return;
+        }
 
+        let key = SpanKey { app_key: info.app_key.clone(), title, domain: domain.clone(), afk: false };
         let same = self.open.as_ref().is_some_and(|s| s.key == key);
         if same {
             let s = self.open.as_mut().unwrap();
@@ -596,37 +623,26 @@ impl Engine {
             }
         } else {
 
-            let start = if away {
-                let went_idle = now - idle as i64;
-                let from = self.open.as_ref().map(|s| went_idle.max(s.start)).unwrap_or(went_idle);
-                self.close(from);
-                from
-            } else {
-                self.close(now);
-                now
-            };
-            let app_id = if away { None } else { self.app_id(&info) };
+            self.close(now);
+            let start = now;
+            let app_id = self.app_id(&info);
             let id = self
                 .db
                 .lock()
-                .insert_span(start, now, app_id, &key.title, key.domain.as_deref(), key.afk)
+                .insert_span(start, now, app_id, &key.title, key.domain.as_deref(), false)
                 .unwrap_or(-1);
             self.open = Some(OpenSpan { id, key: key.clone(), start, end: now, flushed_end: now });
         }
 
         let since = self.open.as_ref().map(|s| s.start).unwrap_or(now);
-        self.current = if away {
-            Current { state: "away".into(), since, idle_ms: idle, ..Default::default() }
-        } else {
-            Current {
-                state: "active".into(),
-                app: Some(info.app_key),
-                display: Some(info.display),
-                title: Some(key.title),
-                domain,
-                since,
-                idle_ms: idle,
-            }
+        self.current = Current {
+            state: "active".into(),
+            app: Some(info.app_key),
+            display: Some(info.display),
+            title: Some(key.title),
+            domain,
+            since,
+            idle_ms: idle,
         };
     }
 }
@@ -729,6 +745,33 @@ mod tests {
         assert_eq!(rows.len(), 2, "{rows:?}");
         assert!(!rows[0].afk && rows[0].end == 100_000, "{rows:?}");
         assert!(rows[1].afk && rows[1].start == 100_000);
+    }
+
+    #[test]
+    fn idle_without_a_focused_window_records_away() {
+        let (db, mut e, st) = setup();
+        let threshold = st.idle_threshold_s * 1000;
+        let now = threshold as i64 + 10_000;
+        let idle = threshold + 5_000;
+
+        e.tick(obs(now, None, idle), &st);
+        assert_eq!(e.current.state, "away");
+        e.shutdown();
+
+        let rows = db.lock().spans_in(0, now + 1).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].afk);
+        assert_eq!(rows[0].start, now - idle as i64);
+        assert_eq!(rows[0].end, now);
+    }
+
+    #[test]
+    fn ignored_focused_app_does_not_become_away() {
+        let (db, mut e, mut st) = setup();
+        st.ignored_apps.push("code".into());
+        e.tick(obs(200_000, raw("code", "main.rs"), st.idle_threshold_s * 1000), &st);
+        e.shutdown();
+        assert!(db.lock().spans_in(0, 300_000).unwrap().is_empty());
     }
 
     #[test]

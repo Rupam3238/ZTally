@@ -83,6 +83,7 @@ pub struct BackgroundItem {
     pub during: Vec<(Option<i64>, i64)>,
 
     pub away_ms: i64,
+    pub untracked_ms: i64,
 }
 
 
@@ -214,6 +215,7 @@ fn background_items(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow]) -> (i64, i64
         titles: HashMap<&'a str, i64>,
         during: HashMap<Option<i64>, i64>,
         away: i64,
+        untracked: i64,
     }
     let mut total = 0;
     let mut focus = 0;
@@ -234,6 +236,7 @@ fn background_items(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow]) -> (i64, i64
             titles: HashMap::new(),
             during: HashMap::new(),
             away: 0,
+            untracked: 0,
         });
         e.ms += d;
         *e.titles.entry(&r.title).or_default() += d;
@@ -250,7 +253,7 @@ fn background_items(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow]) -> (i64, i64
                 }
             }
         }
-        e.away += d - covered;
+        e.untracked += (d - covered).max(0);
     }
     let mut items: Vec<BackgroundItem> = by
         .into_iter()
@@ -266,6 +269,7 @@ fn background_items(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow]) -> (i64, i64
             via: a.via.map(str::to_string),
             during: sorted_totals(a.during),
             away_ms: a.away,
+            untracked_ms: a.untracked,
         })
         .collect();
     items.sort_by(|a, b| b.item.ms.cmp(&a.item.ms));
@@ -732,11 +736,25 @@ mod tests {
         let bg = &v.summary.background[0];
         assert_eq!(bg.item.key, "spotify");
 
-        assert_eq!(bg.during.iter().map(|d| d.1).sum::<i64>() + bg.away_ms, 41 * MIN);
+        assert_eq!(bg.during.iter().map(|d| d.1).sum::<i64>() + bg.away_ms + bg.untracked_ms, 41 * MIN);
         assert_eq!(bg.away_ms, 0);
+        assert_eq!(bg.untracked_ms, 0);
         assert_eq!(bg.during.len(), 1);
         assert_eq!(v.background.len(), 2, "{:?}", v.background);
         assert_eq!((v.background[0].from, v.background[0].to), (0, 31));
+    }
+
+    #[test]
+    fn background_time_without_a_foreground_span_is_not_counted_as_away() {
+        let (c, cats) = fixture();
+        let ctx = Ctx::new(&c, &cats);
+        let rows = vec![row(0, 20, "code", false), row(20, 30, "anything", true)];
+        let audio = vec![row(0, 40, "spotify", false)];
+
+        let (_, _, items) = background_items(&ctx, &rows, &audio);
+        assert_eq!(items[0].during.iter().map(|part| part.1).sum::<i64>(), 20 * MIN);
+        assert_eq!(items[0].away_ms, 10 * MIN);
+        assert_eq!(items[0].untracked_ms, 10 * MIN);
     }
 
     #[test]

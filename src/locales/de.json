@@ -22,11 +22,14 @@
     "undo": "Rückgängig"
   },
   "bg": {
-    "away": "abwesend",
-    "duringAria": "Was währenddessen im Vordergrund lief",
+    "away": "aufgezeichnete AFK-Zeit",
+    "barExplainer": "Jeder Balken teilt die Audiowiedergabe nach der jeweiligen Vordergrundkategorie auf. Schraffiert bedeutet aufgezeichnete AFK-Zeit; gepunktet bedeutet, dass kein Vordergrundzeitraum aufgezeichnet wurde. Audiowerte verschiedener Quellen können sich überschneiden.",
+    "duringAria": "Vordergrundkategorie, aufgezeichnete Abwesenheit und nicht erfasste Zeit während der Audiowiedergabe",
     "in": "in {browser}",
-    "mostlyAway": "meist während du weg warst · {time}",
+    "mostlyAway": "meist während aufgezeichneter AFK-Zeit · {time}",
     "mostlyDuring": "meist während {category} · {time}",
+    "mostlyUntracked": "meist ohne aufgezeichnetes Vordergrundfenster · {time}",
+    "untracked": "keine Vordergrunddaten",
     "whileFocused": "{pct} % während Fokus"
   },
   "calendar": {
@@ -119,8 +122,11 @@
     "done": "Fertig",
     "endedEarly": "{time}, vorzeitig beendet",
     "nothing": "Nichts aufgezeichnet.",
+    "noTrackedActivity": "Für diese Sitzung wurde keine kategorisierte App-Aktivität aufgezeichnet.",
     "onTask": "bei der Sache",
     "pulledAway": "Abgelenkt durch",
+    "quality": "Fokusqualität",
+    "categoryTime": "Anteil der kategorisierten App-Zeit · {time}",
     "title": "Bericht zur Fokussitzung",
     "workedIn": "Gearbeitet in"
   },
@@ -186,7 +192,7 @@
     "apps": "Apps",
     "background": "Hintergrund",
     "backgroundHint": "Medien, die liefen, während du in einem anderen Fenster gearbeitet hast",
-    "backgroundNote": "Alles, was Ton abspielte, während du etwas anderes angesehen hast (Musik, Videos in anderen Tabs, Spiele), plus Calls, wann immer dein Mikrofon lief. Zählt nie zur Bildschirmzeit oder zu Zielen. Der Balken zeigt, was du währenddessen gemacht hast.",
+    "backgroundNote": "Audio und Anrufe werden getrennt von aktiver Bildschirmzeit angezeigt.",
     "changeCategory": "Kategorie ändern",
     "empty": {
       "apps": {

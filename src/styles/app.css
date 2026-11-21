@@ -2757,6 +2757,134 @@ select optgroup {
   font-size: 13px;
 }
 
+.focus-breakdown {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.focus-breakdown-caption {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.focus-breakdown-bar,
+.focus-breakdown-category-bar {
+  display: flex;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+.focus-breakdown-bar {
+  height: 10px;
+}
+
+.focus-breakdown-bar span {
+  min-width: 2px;
+}
+
+.focus-breakdown-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.focus-breakdown-stat {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.focus-breakdown-stat > span,
+.focus-breakdown-category-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.focus-breakdown-stat > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.focus-breakdown-stat i,
+.focus-breakdown-category-name i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.focus-breakdown-stat strong {
+  font-size: 13px;
+}
+
+.focus-breakdown-stat small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.focus-breakdown-categories {
+  display: grid;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.focus-breakdown-categories h4,
+.fr-breakdown h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.focus-breakdown-category {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 10px;
+}
+
+.focus-breakdown-category-name span {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-breakdown-category-name small,
+.focus-breakdown-category-time span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.focus-breakdown-category-time {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.focus-breakdown-category-time strong {
+  font-size: 12px;
+}
+
+.focus-breakdown-category-bar {
+  grid-column: 1 / -1;
+  height: 4px;
+}
+
+.focus-breakdown-category-bar span {
+  min-width: 2px;
+}
+
+.focus-breakdown-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .focus-history-filter {
   display: flex;
   align-items: center;
@@ -3389,6 +3517,12 @@ button.ycell:not(:disabled):hover {
   gap: 16px;
 }
 
+.focus-report {
+  width: min(680px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
 .fr-kicker {
   display: flex;
   align-items: center;
@@ -3455,6 +3589,15 @@ button.ycell:not(:disabled):hover {
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--muted);
+}
+
+.fr-breakdown {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: calc(12px * var(--rs, 1));
 }
 
 .fr-score {
@@ -3528,6 +3671,10 @@ button.ycell:not(:disabled):hover {
 
 @media (max-width: 520px) {
   .fr-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .focus-breakdown-stats {
     grid-template-columns: 1fr;
   }
 }
@@ -4246,6 +4393,10 @@ button.ycell:not(:disabled):hover {
   background: repeating-linear-gradient(135deg, var(--faint) 0 2px, transparent 2px 4px);
 }
 
+.during-bar .untracked {
+  background: repeating-linear-gradient(45deg, var(--muted) 0 1px, transparent 1px 3px);
+}
+
 .bg-via {
   margin-left: 6px;
   font-size: 11.5px;
@@ -4257,6 +4408,57 @@ button.ycell:not(:disabled):hover {
   margin-top: 4px;
   font-size: 11.5px;
   color: var(--muted);
+}
+
+.bgrow-actions {
+  padding-right: 5px;
+}
+
+.bgrow-actions .cat-chip {
+  max-width: 90px;
+}
+
+.bg-breakdown {
+  padding: 0 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bg-breakdown-note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.bg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+
+.bg-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.bg-legend-item i {
+  display: inline-block;
+  width: 10px;
+  height: 7px;
+  flex: none;
+  border-radius: 2px;
+}
+
+.bg-legend-item i.away {
+  background: repeating-linear-gradient(135deg, var(--faint) 0 2px, transparent 2px 4px);
+}
+
+.bg-legend-item i.untracked {
+  background: repeating-linear-gradient(45deg, var(--muted) 0 1px, transparent 1px 3px);
 }
 
 .bgrow .lrow-main > svg {
