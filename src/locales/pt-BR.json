@@ -81,9 +81,12 @@
     "yesterday": "Ontem"
   },
   "dial": {
-    "aria": "Mostrador de atividade de 24 horas. Use as setas para percorrer o dia.",
+    "aria": "Mostrador de atividade de 12 horas. Use as setas para alternar entre a primeira e a segunda metade do dia e as teclas de seta para percorrer o mostrador.",
     "focusSession": "Sessão de foco",
-    "longestStreak": "Maior sequência de foco"
+    "longestStreak": "Maior sequência de foco",
+    "nextHalf": "Mostrar as próximas 12 horas",
+    "period": "Período de 12 horas exibido",
+    "previousHalf": "Mostrar as primeiras 12 horas"
   },
   "drag": {
     "dropHint": "solte em uma categoria",

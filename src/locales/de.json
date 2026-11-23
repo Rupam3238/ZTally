@@ -81,9 +81,12 @@
     "yesterday": "Gestern"
   },
   "dial": {
-    "aria": "24-Stunden-Zifferblatt der Aktivität. Mit den Pfeiltasten durch den Tag blättern.",
+    "aria": "12-Stunden-Aktivitätszifferblatt. Mit den Pfeilen zwischen der ersten und zweiten Tageshälfte wechseln und mit den Pfeiltasten navigieren.",
     "focusSession": "Fokussitzung",
-    "longestStreak": "Längste Fokusphase"
+    "longestStreak": "Längste Fokusphase",
+    "nextHalf": "Die zweiten 12 Stunden anzeigen",
+    "period": "Angezeigter 12-Stunden-Zeitraum",
+    "previousHalf": "Die ersten 12 Stunden anzeigen"
   },
   "drag": {
     "dropHint": "auf eine Kategorie ziehen",

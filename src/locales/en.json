@@ -81,9 +81,12 @@
     "yesterday": "Yesterday"
   },
   "dial": {
-    "aria": "24-hour activity dial. Use arrow keys to scrub through the day.",
+    "aria": "12-hour activity dial. Use the arrows to switch between the first and second half of the day, and the arrow keys to scrub.",
     "focusSession": "Focus session",
-    "longestStreak": "Longest focus streak"
+    "longestStreak": "Longest focus streak",
+    "nextHalf": "Show the second 12 hours",
+    "period": "Displayed 12-hour period",
+    "previousHalf": "Show the first 12 hours"
   },
   "drag": {
     "dropHint": "drop on a category",

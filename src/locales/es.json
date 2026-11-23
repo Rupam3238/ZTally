@@ -81,9 +81,12 @@
     "yesterday": "Ayer"
   },
   "dial": {
-    "aria": "Dial de actividad de 24 horas. Usa las flechas para recorrer el día.",
+    "aria": "Dial de actividad de 12 horas. Usa las flechas para cambiar entre la primera y la segunda mitad del día y las teclas de flecha para recorrerlo.",
     "focusSession": "Sesión de enfoque",
-    "longestStreak": "Racha de enfoque más larga"
+    "longestStreak": "Racha de enfoque más larga",
+    "nextHalf": "Mostrar las segundas 12 horas",
+    "period": "Periodo de 12 horas mostrado",
+    "previousHalf": "Mostrar las primeras 12 horas"
   },
   "drag": {
     "dropHint": "suelta sobre una categoría",

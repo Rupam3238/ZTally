@@ -50,6 +50,7 @@ interface Seg {
 
 interface Props {
   day: DayView;
+  half: 0 | 1;
   catById: Map<number, Category>;
   now: number | null;
   highlight: string | null;
@@ -58,19 +59,23 @@ interface Props {
   focusSessions: FocusRecord[];
   liveFocus: FocusSession | null;
   hoverMinute: number | null;
+  onHalfChange: (half: 0 | 1) => void;
   onHover: (minute: number | null, x?: number, y?: number) => void;
 }
 
-export function Dial({ day, catById, now, highlight, highlightCat, focusSessions, liveFocus, hoverMinute, onHover }: Props) {
+export function Dial({ day, half, catById, now, highlight, highlightCat, focusSessions, liveFocus, hoverMinute, onHalfChange, onHover }: Props) {
   const n = day.minutes.length || 1440;
-  const angle = (m: number) => (m / n) * TAU - Math.PI / 2;
+  const halfMinutes = Math.ceil(n / 2);
+  const offset = half * halfMinutes;
+  const visibleMinutes = Math.min(halfMinutes, n - offset);
+  const angle = (m: number) => (m / halfMinutes) * TAU - Math.PI / 2;
   const ref = useRef<SVGSVGElement>(null);
   const t = useT();
 
   const segs = useMemo(() => {
     const out: Seg[] = [];
     let cur: Seg | null = null;
-    day.minutes.forEach((v, i) => {
+    day.minutes.slice(offset, offset + halfMinutes).forEach((v, i) => {
       let s: Omit<Seg, "from" | "to"> | null = null;
       if (v >= 0) {
         const cell = day.cells[v];
@@ -90,11 +95,66 @@ export function Dial({ day, catById, now, highlight, highlightCat, focusSessions
     });
     if (cur) out.push(cur);
     return out;
-  }, [day, highlight, highlightCat]);
+  }, [day, halfMinutes, offset, highlight, highlightCat]);
   const toMin = (t: number) => (t - day.start) / 60_000;
 
-  const nowMin = now !== null ? (now - day.start) / 60_000 : null;
+  const dayNowMin = now !== null ? (now - day.start) / 60_000 : null;
+  const nowMin = dayNowMin !== null ? dayNowMin - offset : null;
   const focus = day.summary.focus;
+  const visibleRange = (from: number, to: number): [number, number] | null => {
+    const clippedFrom = Math.max(0, from - offset);
+    const clippedTo = Math.min(visibleMinutes, to - offset);
+    return clippedTo > clippedFrom ? [clippedFrom, clippedTo] : null;
+  };
+  const backgroundPaths = day.background.flatMap((b, i) => {
+    const range = visibleRange(b.from, b.to);
+    if (!range) return [];
+    const [from, to] = range;
+    return [
+      <path
+        key={"bg" + i}
+        d={sector(R0 - 25, R0 - 17, angle(from), angle(to))}
+        fill={catColor(b.cat != null ? catById.get(b.cat) : null)}
+        opacity={highlight && highlight !== b.app ? 0.12 : 0.6}
+        className="dial-seg"
+      />,
+    ];
+  });
+  const callPaths = day.calls.flatMap((b, i) => {
+    const range = visibleRange(b.from, b.to);
+    if (!range) return [];
+    const [from, to] = range;
+    return [
+      <path
+        key={"call" + i}
+        d={sector(R0 - 30, R0 - 27, angle(from), angle(to))}
+        fill="var(--ink-2)"
+        opacity={highlight && highlight !== b.app ? 0.15 : 0.85}
+        className="dial-seg"
+      >
+        <title>{b.display}</title>
+      </path>,
+    ];
+  });
+  const focusPaths = focusSessions.flatMap((f, i) => {
+    const range = visibleRange(toMin(f.start), toMin(f.end));
+    if (!range) return [];
+    const [from, to] = range;
+    return [
+      <path
+        key={"fs" + i}
+        d={arc(R1 + 3, angle(from), angle(to))}
+        fill="none"
+        stroke="var(--brand)"
+        strokeWidth="3"
+        strokeLinecap="round"
+        opacity={f.completed ? 0.9 : 0.5}
+      >
+        <title>{t("dial.focusSession")}</title>
+      </path>,
+    ];
+  });
+  const focusRange = focus ? visibleRange((focus.start - day.start) / 60_000, (focus.end - day.start) / 60_000) : null;
 
   const pointer = (e: PointerEvent<SVGSVGElement>) => {
     const el = ref.current;
@@ -110,20 +170,30 @@ export function Dial({ day, catById, now, highlight, highlightCat, focusSessions
     }
     let a = Math.atan2(y, x) + Math.PI / 2;
     if (a < 0) a += TAU;
-    const m = Math.min(n - 1, Math.floor((a / TAU) * n));
+    const m = offset + Math.min(visibleMinutes - 1, Math.floor((a / TAU) * halfMinutes));
     onHover(m, e.clientX - rect.left, e.clientY - rect.top);
   };
 
   const keys = (e: KeyboardEvent<SVGSVGElement>) => {
+    if (e.altKey && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      e.preventDefault();
+      onHalfChange(e.key === "ArrowRight" ? 1 : 0);
+      return;
+    }
     const step = e.shiftKey ? 60 : 15;
-    const base = hoverMinute ?? Math.floor(nowMin ?? 720);
+    const base = hoverMinute !== null && hoverMinute >= offset && hoverMinute < offset + visibleMinutes
+      ? hoverMinute - offset
+      : nowMin !== null && nowMin >= 0 && nowMin < visibleMinutes
+        ? Math.floor(nowMin)
+        : 0;
     let next: number | null = null;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (base + step) % n;
-    if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (base - step + n) % n;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (base + step) % visibleMinutes;
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (base - step + visibleMinutes) % visibleMinutes;
     if (e.key === "Escape") onHover(null);
     if (next !== null) {
       e.preventDefault();
-      const a = angle(next + 0.5);
+      next += offset;
+      const a = angle(next - offset + 0.5);
       const rect = ref.current!.getBoundingClientRect();
       const k = rect.width / S;
       const [px, py] = polar((R0 + R1) / 2, a);
@@ -162,9 +232,9 @@ export function Dial({ day, catById, now, highlight, highlightCat, focusSessions
       <circle cx={C} cy={C} r={R1} fill="none" stroke="var(--line-2)" strokeWidth="1" />
       <circle cx={C} cy={C} r={R0} fill="none" stroke="var(--line-2)" strokeWidth="1" />
 
-      {nowMin !== null && nowMin < n && (
+      {nowMin !== null && nowMin >= 0 && nowMin < visibleMinutes && (
         <path
-          d={arc(R0 - 7, angle(nowMin), angle(n) - 0.0001)}
+          d={arc(R0 - 7, angle(nowMin), angle(visibleMinutes) - 0.0001)}
           fill="none"
           stroke="var(--faint)"
           strokeWidth="1.5"
@@ -191,48 +261,18 @@ export function Dial({ day, catById, now, highlight, highlightCat, focusSessions
       })}
 
 
-      {day.background.map((b, i) => (
-        <path
-          key={"bg" + i}
-          d={sector(R0 - 25, R0 - 17, angle(b.from), Math.max(angle(b.to), angle(b.from) + 0.004))}
-          fill={catColor(b.cat != null ? catById.get(b.cat) : null)}
-          opacity={highlight && highlight !== b.app ? 0.12 : 0.6}
-          className="dial-seg"
-        />
-      ))}
+      {backgroundPaths}
 
 
-      {day.calls.map((b, i) => (
-        <path
-          key={"call" + i}
-          d={sector(R0 - 30, R0 - 27, angle(b.from), Math.max(angle(b.to), angle(b.from) + 0.004))}
-          fill="var(--ink-2)"
-          opacity={highlight && highlight !== b.app ? 0.15 : 0.85}
-          className="dial-seg"
-        >
-          <title>{b.display}</title>
-        </path>
-      ))}
+      {callPaths}
 
 
-      {focusSessions.map((f, i) => (
-        <path
-          key={"fs" + i}
-          d={arc(R1 + 3, angle(Math.max(0, toMin(f.start))), angle(Math.min(n, toMin(f.end))))}
-          fill="none"
-          stroke="var(--brand)"
-          strokeWidth="3"
-          strokeLinecap="round"
-          opacity={f.completed ? 0.9 : 0.5}
-        >
-          <title>{t("dial.focusSession")}</title>
-        </path>
-      ))}
-      {liveFocus && nowMin !== null && (
+      {focusPaths}
+      {liveFocus && nowMin !== null && nowMin >= 0 && nowMin < visibleMinutes && (
         <>
-          <path d={arc(R1 + 3, angle(Math.max(0, toMin(liveFocus.start))), angle(nowMin))} fill="none" stroke="var(--brand)" strokeWidth="3" strokeLinecap="round" />
+          <path d={arc(R1 + 3, angle(Math.max(0, toMin(liveFocus.start) - offset)), angle(nowMin))} fill="none" stroke="var(--brand)" strokeWidth="3" strokeLinecap="round" />
           <path
-            d={arc(R1 + 3, angle(nowMin), angle(Math.min(n, toMin(liveFocus.end))))}
+            d={arc(R1 + 3, angle(nowMin), angle(Math.min(visibleMinutes, toMin(liveFocus.end) - offset)))}
             fill="none"
             stroke="var(--brand)"
             strokeWidth="3"
@@ -244,9 +284,9 @@ export function Dial({ day, catById, now, highlight, highlightCat, focusSessions
       )}
 
 
-      {focus && (
+      {focusRange && (
         <path
-          d={arc(R0 - 9, angle((focus.start - day.start) / 60_000), angle((focus.end - day.start) / 60_000))}
+          d={arc(R0 - 9, angle(focusRange[0]), angle(focusRange[1]))}
           fill="none"
           stroke="var(--brand)"
           strokeWidth="3"
@@ -258,8 +298,8 @@ export function Dial({ day, catById, now, highlight, highlightCat, focusSessions
       )}
 
 
-      {Array.from({ length: 24 }, (_, h) => {
-        const a = angle((h / 24) * n);
+      {Array.from({ length: 12 }, (_, h) => {
+        const a = angle((h / 12) * halfMinutes);
         const major = h % 6 === 0;
         const [x0, y0] = polar(R1 + 5, a);
         const [x1, y1] = polar(R1 + (major ? 14 : 9), a);
@@ -269,7 +309,7 @@ export function Dial({ day, catById, now, highlight, highlightCat, focusSessions
             <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={major ? "var(--ink-2)" : "var(--faint)"} strokeWidth={major ? 2 : 1.2} strokeLinecap="round" />
             {h % 3 === 0 && (
               <text x={tx} y={ty} className={major ? "dial-label major" : "dial-label"} textAnchor="middle" dominantBaseline="central">
-                {String(h).padStart(2, "0")}
+                {String(half * 12 + h).padStart(2, "0")}
               </text>
             )}
           </g>
@@ -277,12 +317,12 @@ export function Dial({ day, catById, now, highlight, highlightCat, focusSessions
       })}
 
 
-      {hoverMinute !== null && (
+      {hoverMinute !== null && hoverMinute >= offset && hoverMinute < offset + visibleMinutes && (
         <line
-          x1={polar(R0 - 16, angle(hoverMinute + 0.5))[0]}
-          y1={polar(R0 - 16, angle(hoverMinute + 0.5))[1]}
-          x2={polar(R1 + 4, angle(hoverMinute + 0.5))[0]}
-          y2={polar(R1 + 4, angle(hoverMinute + 0.5))[1]}
+          x1={polar(R0 - 16, angle(hoverMinute - offset + 0.5))[0]}
+          y1={polar(R0 - 16, angle(hoverMinute - offset + 0.5))[1]}
+          x2={polar(R1 + 4, angle(hoverMinute - offset + 0.5))[0]}
+          y2={polar(R1 + 4, angle(hoverMinute - offset + 0.5))[1]}
           stroke="var(--ink)"
           strokeWidth="2"
           strokeLinecap="round"
@@ -290,7 +330,7 @@ export function Dial({ day, catById, now, highlight, highlightCat, focusSessions
       )}
 
 
-      {nowMin !== null && nowMin >= 0 && nowMin <= n && (
+      {nowMin !== null && nowMin >= 0 && nowMin <= visibleMinutes && (
         <g className="needle">
           <line
             x1={polar(R0 - 22, angle(nowMin))[0]}

@@ -80,9 +80,12 @@
     "yesterday": "昨日"
   },
   "dial": {
-    "aria": "24時間のアクティビティ文字盤。矢印キーで一日をたどれます。",
+    "aria": "12時間のアクティビティ文字盤。矢印で前半と後半を切り替え、矢印キーで文字盤を移動できます。",
     "focusSession": "集中セッション",
-    "longestStreak": "最長の集中"
+    "longestStreak": "最長の集中",
+    "nextHalf": "後半12時間を表示",
+    "period": "表示中の12時間",
+    "previousHalf": "前半12時間を表示"
   },
   "drag": {
     "dropHint": "カテゴリにドロップ",

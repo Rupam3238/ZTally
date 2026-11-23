@@ -26,6 +26,7 @@ export function Today() {
   const { start: startDrag, ghost, overCat: dropCat } = useItemDrag(assign);
   const [hoverCat, setHoverCat] = useState<number | null>(null);
   const [showSwitchHistory, setShowSwitchHistory] = useState(false);
+  const [selectedDialHalf, setSelectedDialHalf] = useState<{ start: number; half: 0 | 1 } | null>(null);
   const [, setTick] = useState(0);
 
 
@@ -42,13 +43,33 @@ export function Today() {
 
   const catTotals = new Map(s.categories.map((c) => [c.id ?? 0, c.ms]));
   const neutral = s.activeMs - s.productiveMs - s.distractingMs;
+  const firstHalfActive = day.minutes.slice(0, 720).filter((minute) => minute >= 0).length;
+  const secondHalfActive = day.minutes.slice(720, 1440).filter((minute) => minute >= 0).length;
+  const defaultDialHalf: 0 | 1 = isToday ? (new Date().getHours() < 12 ? 0 : 1) : secondHalfActive > firstHalfActive ? 1 : 0;
+  const dialHalf = selectedDialHalf?.start === start ? selectedDialHalf.half : defaultDialHalf;
 
   return (
     <div className="today">
       <section className="card dial-card">
+        <div className="dial-nav" role="group" aria-label={t("dial.period")}>
+          <button type="button" aria-label={t("dial.previousHalf")} title={t("dial.previousHalf")} onClick={() => {
+            setSelectedDialHalf({ start, half: 0 });
+            setHover(null);
+          }} disabled={dialHalf === 0}>
+            <span aria-hidden="true">‹</span>
+          </button>
+          <span>{String(dialHalf * 12).padStart(2, "0")}–{String(dialHalf * 12 + 12).padStart(2, "0")}</span>
+          <button type="button" aria-label={t("dial.nextHalf")} title={t("dial.nextHalf")} onClick={() => {
+            setSelectedDialHalf({ start, half: 1 });
+            setHover(null);
+          }} disabled={dialHalf === 1}>
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
         <div className="dial-wrap" data-tour="dial">
           <Dial
             day={day}
+            half={dialHalf}
             catById={catById}
             now={now}
             highlight={highlight}
@@ -56,6 +77,10 @@ export function Today() {
             focusSessions={sessions ?? []}
             liveFocus={liveFocus}
             hoverMinute={hover?.m ?? null}
+            onHalfChange={(half) => {
+              setSelectedDialHalf({ start, half });
+              setHover(null);
+            }}
             onHover={(m, x, y) => {
               setHover(m === null ? null : { m, x: x ?? 0, y: y ?? 0 });
               if (m !== null) tourSignal("dial");

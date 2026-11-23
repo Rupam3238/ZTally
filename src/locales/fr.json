@@ -81,9 +81,12 @@
     "yesterday": "Hier"
   },
   "dial": {
-    "aria": "Cadran d'activité sur 24 heures. Utilisez les flèches pour parcourir la journée.",
+    "aria": "Cadran d'activité sur 12 heures. Utilisez les flèches pour passer de la première à la deuxième moitié de la journée et les touches fléchées pour parcourir le cadran.",
     "focusSession": "Session de concentration",
-    "longestStreak": "Plus longue série de concentration"
+    "longestStreak": "Plus longue série de concentration",
+    "nextHalf": "Afficher les 12 heures suivantes",
+    "period": "Période de 12 heures affichée",
+    "previousHalf": "Afficher les 12 premières heures"
   },
   "drag": {
     "dropHint": "déposez sur une catégorie",
