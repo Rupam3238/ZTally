@@ -4,6 +4,7 @@ import { Dial } from "../components/Dial";
 import { SwitchHistoryModal } from "../components/SwitchHistoryModal";
 import { CatDot, CatPill, Empty, Glyph } from "../components/bits";
 import { Icon } from "../components/Icon";
+import { PageCategorySelect } from "../components/PageCategorySelect";
 import { useActions, type Target } from "../lib/actions";
 import { useItemDrag } from "../lib/drag";
 import { tourSignal } from "../lib/tour";
@@ -495,10 +496,11 @@ function LedgerRow(p: {
       </div>
       {p.expanded && (
         <ul className="titles">
-          {item.titles.map(([title, ms]) => (
-            <li key={title}>
-              <span className="t">{title}</span>
-              <span className="mono dim">{fmtDur(ms)}</span>
+          {item.titles.map((page) => (
+            <li key={page.title}>
+              <span className="t">{page.title}</span>
+              <span className="mono dim">{fmtDur(page.ms)}</span>
+              <PageCategorySelect scope={{ kind: p.kind, key: item.key }} title={page.title} categoryId={page.cat} />
             </li>
           ))}
         </ul>

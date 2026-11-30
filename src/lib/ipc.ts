@@ -16,6 +16,8 @@ export interface Rule {
   matchType: "app" | "domain" | "title";
   pattern: string;
   categoryId: number;
+  domain: string | null;
+  appKey: string | null;
 }
 
 export interface Goal {
@@ -189,7 +191,13 @@ export interface LedgerItem {
   cat: number | null;
   ms: number;
   mixed: boolean;
-  titles: [string, number][];
+  titles: PageTitle[];
+}
+
+export interface PageTitle {
+  title: string;
+  ms: number;
+  cat: number | null;
 }
 
 export interface CatTotal {
@@ -284,6 +292,14 @@ export const api = {
   rules: () => invoke<Rule[]>("rules"),
   addRule: (matchType: Rule["matchType"], pattern: string, categoryId: number) =>
     invoke<number>("add_rule", { matchType, pattern, categoryId }),
+  addPageRule: (domain: string, title: string, categoryId: number) =>
+    invoke<number>("add_page_rule", { domain, title, categoryId }),
+  deletePageRule: (domain: string, title: string) =>
+    invoke<void>("delete_page_rule", { domain, title }),
+  addAppPageRule: (appKey: string, title: string, categoryId: number) =>
+    invoke<number>("add_app_page_rule", { appKey, title, categoryId }),
+  deleteAppPageRule: (appKey: string, title: string) =>
+    invoke<void>("delete_app_page_rule", { appKey, title }),
   deleteRule: (id: number) => invoke<void>("delete_rule", { id }),
   resetRules: () => invoke<void>("reset_rules"),
   goals: () => invoke<Goal[]>("goals"),

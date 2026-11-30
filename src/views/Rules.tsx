@@ -234,10 +234,12 @@ function RuleList({ rules, categories, onDelete, empty }: { rules: Rule[]; categ
     <ul className="rule-list">
       {rules.map((r) => {
         const c = categories.find((x) => x.id === r.categoryId);
+        const type = r.domain || r.appKey ? "page" : r.matchType;
+        const scope = r.domain ?? r.appKey;
         return (
           <li key={r.id}>
-            <span className={`rule-type t-${r.matchType}`}>{t(`rules.type.${r.matchType}`)}</span>
-            <code className="grow ellipsis">{r.pattern}</code>
+            <span className={`rule-type t-${type}`}>{t(`rules.type.${type}`)}</span>
+            <code className="grow ellipsis">{scope ? `${scope} — ${r.pattern}` : r.pattern}</code>
             <span className="rule-cat">
               <CatDot cat={c} /> {catName(c)}
             </span>

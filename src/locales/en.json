@@ -213,6 +213,10 @@
     },
     "mixed": "Mixed",
     "mixedHint": "Split across categories by site or title. Click to set a default.",
+    "pageDefault": "Using the site's default category.",
+    "appPageDefault": "Using the app's default category.",
+    "appDefault": "Use app default",
+    "siteDefault": "Use site default",
     "showTitles": "Show window titles",
     "sites": "Sites",
     "sortMe": "Sort me",
@@ -463,11 +467,12 @@
     "type": {
       "app": "app",
       "domain": "site",
+      "page": "page",
       "title": "title"
     },
     "yours": "Your rules",
     "yoursEmpty": "Rules you create (right-click anything in Today, or use the form above) show up here.",
-    "yoursHint": "site rules beat title rules beat app rules; yours beat built-ins of the same kind"
+    "yoursHint": "page rules beat site rules, which beat title rules and app rules; yours beat built-ins of the same kind"
   },
   "select": {
     "filter": "Filter…"

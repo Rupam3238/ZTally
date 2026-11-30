@@ -289,6 +289,34 @@ fn add_rule(st: State<AppState>, match_type: String, pattern: String, category_i
 }
 
 #[tauri::command]
+fn add_page_rule(st: State<AppState>, domain: String, title: String, category_id: i64) -> R<i64> {
+    let id = st.db.lock().add_page_rule(&domain, &title, category_id)?;
+    st.reload_rules();
+    Ok(id)
+}
+
+#[tauri::command]
+fn delete_page_rule(st: State<AppState>, domain: String, title: String) -> R<()> {
+    st.db.lock().delete_page_rule(&domain, &title)?;
+    st.reload_rules();
+    Ok(())
+}
+
+#[tauri::command]
+fn add_app_page_rule(st: State<AppState>, app_key: String, title: String, category_id: i64) -> R<i64> {
+    let id = st.db.lock().add_app_page_rule(&app_key, &title, category_id)?;
+    st.reload_rules();
+    Ok(id)
+}
+
+#[tauri::command]
+fn delete_app_page_rule(st: State<AppState>, app_key: String, title: String) -> R<()> {
+    st.db.lock().delete_app_page_rule(&app_key, &title)?;
+    st.reload_rules();
+    Ok(())
+}
+
+#[tauri::command]
 fn delete_rule(st: State<AppState>, id: i64) -> R<()> {
     st.db.lock().delete_rule(id)?;
     st.reload_rules();
@@ -624,6 +652,10 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         delete_category,
         rules,
         add_rule,
+        add_page_rule,
+        delete_page_rule,
+        add_app_page_rule,
+        delete_app_page_rule,
         delete_rule,
         reset_rules,
         goals,

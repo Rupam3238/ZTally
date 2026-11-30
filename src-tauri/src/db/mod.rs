@@ -76,7 +76,7 @@ pub struct AppEntry {
     pub last_seen: i64,
 }
 
-const SCHEMA_VERSION: i64 = 6;
+const SCHEMA_VERSION: i64 = 8;
 
 impl Db {
     pub fn open(path: &Path) -> DbResult<Self> {
@@ -102,6 +102,12 @@ impl Db {
         }
         if version < 6 {
             Self::migrate_focus_sessions(&conn)?;
+        }
+        if version < 7 {
+            Self::migrate_page_rules(&conn)?;
+        }
+        if version < 8 {
+            Self::migrate_app_page_rules(&conn)?;
         }
         conn.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION}")).map_err(e)?;
         let db = Self { conn };
@@ -148,6 +154,34 @@ impl Db {
         .map_err(e)?;
         conn.execute_batch("CREATE UNIQUE INDEX IF NOT EXISTS focus_single_active ON focus_sessions(status) WHERE status = 'active'")
             .map_err(e)?;
+        Ok(())
+    }
+
+    fn migrate_page_rules(conn: &Connection) -> DbResult<()> {
+        let columns: Vec<String> = conn
+            .prepare("PRAGMA table_info(rules)")
+            .map_err(e)?
+            .query_map([], |row| row.get(1))
+            .map_err(e)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(e)?;
+        if !columns.iter().any(|column| column == "domain") {
+            conn.execute("ALTER TABLE rules ADD COLUMN domain TEXT", []).map_err(e)?;
+        }
+        Ok(())
+    }
+
+    fn migrate_app_page_rules(conn: &Connection) -> DbResult<()> {
+        let columns: Vec<String> = conn
+            .prepare("PRAGMA table_info(rules)")
+            .map_err(e)?
+            .query_map([], |row| row.get(1))
+            .map_err(e)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(e)?;
+        if !columns.iter().any(|column| column == "app_key") {
+            conn.execute("ALTER TABLE rules ADD COLUMN app_key TEXT", []).map_err(e)?;
+        }
         Ok(())
     }
 
@@ -623,11 +657,19 @@ impl Db {
     pub fn rules(&self) -> DbResult<Vec<Rule>> {
         let mut stmt = self
             .conn
-            .prepare("SELECT id, priority, match_type, pattern, category_id FROM rules ORDER BY priority DESC, id DESC")
+            .prepare("SELECT id, priority, match_type, pattern, category_id, domain, app_key FROM rules ORDER BY priority DESC, id DESC")
             .map_err(e)?;
         let rows = stmt
             .query_map([], |r| {
-                Ok(Rule { id: r.get(0)?, priority: r.get(1)?, match_type: r.get(2)?, pattern: r.get(3)?, category_id: r.get(4)? })
+                Ok(Rule {
+                    id: r.get(0)?,
+                    priority: r.get(1)?,
+                    match_type: r.get(2)?,
+                    pattern: r.get(3)?,
+                    category_id: r.get(4)?,
+                    domain: r.get(5)?,
+                    app_key: r.get(6)?,
+                })
             })
             .map_err(e)?;
         rows.collect::<Result<Vec<_>, _>>().map_err(e)
@@ -638,7 +680,7 @@ impl Db {
         let pattern = pattern.trim();
         let pattern = if match_type == "title" { pattern.to_string() } else { pattern.to_lowercase() };
         self.conn
-            .execute("DELETE FROM rules WHERE priority > 0 AND match_type = ?1 AND pattern = ?2", params![match_type, pattern])
+            .execute("DELETE FROM rules WHERE priority > 0 AND match_type = ?1 AND pattern = ?2 AND domain IS NULL AND app_key IS NULL", params![match_type, pattern])
             .map_err(e)?;
         self.conn
             .execute(
@@ -647,6 +689,74 @@ impl Db {
             )
             .map_err(e)?;
         Ok(self.conn.last_insert_rowid())
+    }
+
+    pub fn add_page_rule(&self, domain: &str, title: &str, category_id: i64) -> DbResult<i64> {
+        let domain = domain.trim().trim_end_matches('.').to_lowercase();
+        let domain = domain.strip_prefix("www.").unwrap_or(&domain);
+        let title = crate::model::normalize_title(title.trim());
+        if domain.is_empty() || title.is_empty() {
+            return Err("Page domain and title can't be empty".into());
+        }
+        let tx = self.conn.unchecked_transaction().map_err(e)?;
+        tx
+            .execute(
+                "DELETE FROM rules WHERE priority > 0 AND match_type = 'title' AND domain = ?1 AND app_key IS NULL AND pattern = ?2",
+                params![domain, title],
+            )
+            .map_err(e)?;
+        tx
+            .execute(
+                "INSERT INTO rules(priority, match_type, pattern, category_id, domain) VALUES (100, 'title', ?1, ?2, ?3)",
+                params![title, category_id, domain],
+            )
+            .map_err(e)?;
+        let id = tx.last_insert_rowid();
+        tx.commit().map_err(e)?;
+        Ok(id)
+    }
+
+    pub fn add_app_page_rule(&self, app_key: &str, title: &str, category_id: i64) -> DbResult<i64> {
+        let app_key = app_key.trim().to_lowercase();
+        let title = crate::model::normalize_title(title.trim());
+        if app_key.is_empty() || title.is_empty() {
+            return Err("App and title can't be empty".into());
+        }
+        let tx = self.conn.unchecked_transaction().map_err(e)?;
+        tx.execute(
+            "DELETE FROM rules WHERE priority > 0 AND match_type = 'title' AND app_key = ?1 AND domain IS NULL AND pattern = ?2",
+            params![app_key, title],
+        ).map_err(e)?;
+        tx.execute(
+            "INSERT INTO rules(priority, match_type, pattern, category_id, app_key) VALUES (100, 'title', ?1, ?2, ?3)",
+            params![title, category_id, app_key],
+        ).map_err(e)?;
+        let id = tx.last_insert_rowid();
+        tx.commit().map_err(e)?;
+        Ok(id)
+    }
+
+    pub fn delete_app_page_rule(&self, app_key: &str, title: &str) -> DbResult<()> {
+        let app_key = app_key.trim().to_lowercase();
+        let title = crate::model::normalize_title(title.trim());
+        self.conn.execute(
+            "DELETE FROM rules WHERE priority > 0 AND match_type = 'title' AND app_key = ?1 AND domain IS NULL AND pattern = ?2",
+            params![app_key, title],
+        ).map_err(e)?;
+        Ok(())
+    }
+
+    pub fn delete_page_rule(&self, domain: &str, title: &str) -> DbResult<()> {
+        let domain = domain.trim().trim_end_matches('.').to_lowercase();
+        let domain = domain.strip_prefix("www.").unwrap_or(&domain);
+        let title = crate::model::normalize_title(title.trim());
+        self.conn
+            .execute(
+                "DELETE FROM rules WHERE priority > 0 AND match_type = 'title' AND domain = ?1 AND app_key IS NULL AND pattern = ?2",
+                params![domain, title],
+            )
+            .map_err(e)?;
+        Ok(())
     }
 
     pub fn delete_rule(&self, id: i64) -> DbResult<()> {
@@ -764,6 +874,28 @@ mod tests {
         assert_eq!(user.len(), 1);
         assert_eq!((user[0].pattern.as_str(), user[0].category_id), ("code", 4));
 
+        db.add_page_rule("www.youtube.com", "A lesson — YouTube", 3).unwrap();
+        let page_rule = db.add_page_rule("youtube.com", "A lesson — YouTube", 4).unwrap();
+        db.add_rule("title", "A lesson — YouTube", 5).unwrap();
+        let rules = db.rules().unwrap();
+        let page = rules.iter().find(|rule| rule.id == page_rule).unwrap();
+        assert_eq!(page.domain.as_deref(), Some("youtube.com"));
+        assert_eq!(page.pattern, "A lesson — YouTube");
+        assert_eq!(page.category_id, 4);
+        assert_eq!(rules.iter().filter(|rule| rule.domain.as_deref() == Some("youtube.com")).count(), 1);
+        assert!(rules.iter().any(|rule| rule.domain.is_none() && rule.pattern == "A lesson — YouTube"));
+        db.add_app_page_rule("Charta", "A lesson — YouTube", 3).unwrap();
+        let app_rule = db.add_app_page_rule("charta", "A lesson — YouTube", 4).unwrap();
+        let rules = db.rules().unwrap();
+        let app_page = rules.iter().find(|rule| rule.id == app_rule).unwrap();
+        assert_eq!(app_page.app_key.as_deref(), Some("charta"));
+        assert_eq!(app_page.category_id, 4);
+        assert_eq!(rules.iter().filter(|rule| rule.app_key.as_deref() == Some("charta")).count(), 1);
+        db.delete_app_page_rule("charta", "A lesson — YouTube").unwrap();
+        db.delete_page_rule("youtube.com", "A lesson — YouTube").unwrap();
+        assert!(!db.rules().unwrap().iter().any(|rule| rule.id == page_rule));
+        assert!(db.rules().unwrap().iter().any(|rule| rule.domain.is_none() && rule.pattern == "A lesson — YouTube"));
+
         let f = FocusRecord {
             id: None,
             start: 10,
@@ -788,6 +920,43 @@ mod tests {
         st.idle_threshold_s = 42;
         db.save_settings(&st).unwrap();
         assert_eq!(db.settings().idle_threshold_s, 42);
+    }
+
+    #[test]
+    fn existing_rules_table_can_be_migrated_for_page_scopes() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE rules (
+                id INTEGER PRIMARY KEY,
+                priority INTEGER NOT NULL DEFAULT 0,
+                match_type TEXT NOT NULL CHECK (match_type IN ('app','domain','title')),
+                pattern TEXT NOT NULL,
+                category_id INTEGER NOT NULL
+            )",
+        )
+        .unwrap();
+        Db::migrate_page_rules(&conn).unwrap();
+        Db::migrate_app_page_rules(&conn).unwrap();
+        let columns: Vec<String> = conn
+            .prepare("PRAGMA table_info(rules)")
+            .unwrap()
+            .query_map([], |row| row.get(1))
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert!(columns.iter().any(|column| column == "domain"));
+        assert!(columns.iter().any(|column| column == "app_key"));
+    }
+
+    #[test]
+    fn google_search_and_youtube_have_site_defaults() {
+        let db = Db::open_in_memory().unwrap();
+        let categories = db.categories().unwrap();
+        let learning = categories.iter().find(|category| category.name == "Learning").unwrap().id;
+        let entertainment = categories.iter().find(|category| category.name == "Entertainment").unwrap().id;
+        let classifier = crate::classify::Classifier::new(db.rules().unwrap());
+        assert_eq!(classifier.classify("firefox", Some("google.com"), ""), Some(learning));
+        assert_eq!(classifier.classify("firefox", Some("youtube.com"), ""), Some(entertainment));
     }
 
     #[test]

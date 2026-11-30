@@ -213,6 +213,10 @@
     },
     "mixed": "Mixte",
     "mixedHint": "Réparti entre catégories selon le site ou le titre. Cliquez pour définir un défaut.",
+    "pageDefault": "La catégorie par défaut du site est utilisée.",
+    "appPageDefault": "La catégorie par défaut de l’app est utilisée.",
+    "appDefault": "Défaut de l’app",
+    "siteDefault": "Défaut du site",
     "showTitles": "Afficher les titres de fenêtre",
     "sites": "Sites",
     "sortMe": "À classer",
@@ -463,11 +467,12 @@
     "type": {
       "app": "app",
       "domain": "site",
+      "page": "page",
       "title": "titre"
     },
     "yours": "Vos règles",
     "yoursEmpty": "Les règles que vous créez (clic droit sur n'importe quoi dans Aujourd'hui, ou le formulaire ci-dessus) apparaissent ici.",
-    "yoursHint": "les règles de site priment sur celles de titre, qui priment sur celles d'app ; les vôtres priment sur les intégrées du même type"
+    "yoursHint": "les règles de page priment sur celles de site, de titre et d'app ; les vôtres priment sur les intégrées du même type"
   },
   "select": {
     "filter": "Filtrer…"

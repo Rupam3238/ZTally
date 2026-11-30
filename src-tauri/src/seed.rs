@@ -1,6 +1,6 @@
 
 
-pub const SEED_VERSION: i64 = 3;
+pub const SEED_VERSION: i64 = 4;
 
 
 pub const CATEGORIES: &[(&str, i64, &str)] = &[
@@ -86,7 +86,7 @@ pub const DOMAIN_RULES: &[(&str, &[&str])] = &[
         "crates.io", "npmjs.com", "coursera.org", "udemy.com", "khanacademy.org", "edx.org",
         "duolingo.com", "dev.to", "arxiv.org", "scholar.google.com", "w3schools.com", "learn.microsoft.com",
         "python.org", "readthedocs.io", "chatgpt.com", "claude.ai", "gemini.google.com", "perplexity.ai",
-        "archlinux.org", "tauri.app", "react.dev", "typescriptlang.org", "freecodecamp.org",
+        "archlinux.org", "tauri.app", "react.dev", "typescriptlang.org", "freecodecamp.org", "google.com",
     ]),
     ("Communication", &[
         "mail.google.com", "outlook.live.com", "outlook.office.com", "web.whatsapp.com", "web.telegram.org",
@@ -99,7 +99,7 @@ pub const DOMAIN_RULES: &[(&str, &[&str])] = &[
         "kick.com", "imdb.com", "letterboxd.com", "bandcamp.com",
     ]),
     ("Creative", &["figma.com", "canva.com", "penpot.app", "excalidraw.com", "dribbble.com", "behance.net"]),
-    ("General", &["google.com", "bing.com", "duckduckgo.com", "amazon.com", "ebay.com", "maps.google.com"]),
+    ("General", &["bing.com", "duckduckgo.com", "amazon.com", "ebay.com", "maps.google.com"]),
     ("Games", &[
         "store.steampowered.com", "steamcommunity.com", "chess.com", "lichess.org", "itch.io", "poki.com",
         "crazygames.com", "epicgames.com", "gog.com",

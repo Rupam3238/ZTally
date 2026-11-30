@@ -213,6 +213,10 @@
     },
     "mixed": "Gemischt",
     "mixedHint": "Nach Website oder Titel auf mehrere Kategorien verteilt. Klicken, um einen Standard festzulegen.",
+    "pageDefault": "Website-Standard wird verwendet.",
+    "appPageDefault": "App-Standard wird verwendet.",
+    "appDefault": "App-Standard",
+    "siteDefault": "Website-Standard",
     "showTitles": "Fenstertitel anzeigen",
     "sites": "Websites",
     "sortMe": "Einordnen",
@@ -463,11 +467,12 @@
     "type": {
       "app": "App",
       "domain": "Website",
+      "page": "Seite",
       "title": "Titel"
     },
     "yours": "Deine Regeln",
     "yoursEmpty": "Regeln, die du anlegst (Rechtsklick auf etwas in „Heute“ oder das Formular oben), erscheinen hier.",
-    "yoursHint": "Website-Regeln schlagen Titel-Regeln schlagen App-Regeln; deine schlagen integrierte derselben Art"
+    "yoursHint": "Seitenregeln schlagen Website-Regeln, diese Titel- und App-Regeln; deine schlagen integrierte derselben Art"
   },
   "select": {
     "filter": "Filtern…"

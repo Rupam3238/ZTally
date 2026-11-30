@@ -1351,6 +1351,11 @@ select optgroup {
   white-space: nowrap;
 }
 
+.titles .page-category {
+  flex: 0 0 140px;
+  min-width: 0;
+}
+
 
 .week,
 .goals,

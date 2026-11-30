@@ -7,6 +7,7 @@ import { catColor, useCatName, useStore } from "../lib/store";
 import { fmtDur, pct } from "../lib/time";
 import { Glyph } from "./bits";
 import { Icon } from "./Icon";
+import { PageCategorySelect } from "./PageCategorySelect";
 import type { Target } from "../lib/actions";
 
 export function DuringBar({ item }: { item: BackgroundItem }) {
@@ -110,10 +111,11 @@ export function BackgroundRow({ item, total, kind, onMenu, onDragStart }: Backgr
       </div>
       {open && (
         <ul className="titles">
-          {item.titles.map(([title, ms]) => (
-            <li key={title}>
-              <span className="t">♪ {title}</span>
-              <span className="mono dim">{fmtDur(ms)}</span>
+          {item.titles.map((page) => (
+            <li key={page.title}>
+              <span className="t">♪ {page.title}</span>
+              <span className="mono dim">{fmtDur(page.ms)}</span>
+              <PageCategorySelect scope={{ kind, key: item.key }} title={page.title} categoryId={page.cat} />
             </li>
           ))}
         </ul>

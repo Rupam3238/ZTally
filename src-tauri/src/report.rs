@@ -28,7 +28,15 @@ pub struct LedgerItem {
 
     pub mixed: bool,
 
-    pub titles: Vec<(String, i64)>,
+    pub titles: Vec<PageTitle>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PageTitle {
+    pub title: String,
+    pub ms: i64,
+    pub cat: Option<i64>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -165,6 +173,38 @@ fn sorted_totals<K: Clone + Eq + std::hash::Hash>(m: HashMap<K, i64>) -> Vec<(K,
     v
 }
 
+#[derive(Default)]
+struct TitleTotal {
+    ms: i64,
+    categories: HashMap<Option<i64>, i64>,
+}
+
+type TitleTotals = HashMap<String, TitleTotal>;
+
+fn add_title(totals: &mut TitleTotals, title: &str, cat: Option<i64>, ms: i64) {
+    let title = crate::model::normalize_title(title);
+    if title.is_empty() {
+        return;
+    }
+    let total = totals.entry(title).or_default();
+    total.ms += ms;
+    *total.categories.entry(cat).or_default() += ms;
+}
+
+fn page_titles(totals: TitleTotals) -> Vec<PageTitle> {
+    let mut titles: Vec<_> = totals
+        .into_iter()
+        .map(|(title, total)| {
+            let cat = total.categories.iter().max_by(|(left_cat, left_ms), (right_cat, right_ms)| {
+                left_ms.cmp(right_ms).then_with(|| left_cat.cmp(right_cat))
+            }).and_then(|(cat, _)| *cat);
+            PageTitle { title, ms: total.ms, cat }
+        })
+        .collect();
+    titles.sort_by(|a, b| b.ms.cmp(&a.ms).then_with(|| a.title.cmp(&b.title)));
+    titles
+}
+
 
 pub fn focus_streak(ctx: &Ctx, rows: &[SpanRow]) -> Option<Streak> {
     const BLIP: i64 = 60_000;
@@ -212,7 +252,7 @@ fn background_items(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow]) -> (i64, i64
         via: Option<&'a str>,
         cat: Option<i64>,
         ms: i64,
-        titles: HashMap<String, i64>,
+        titles: TitleTotals,
         during: HashMap<Option<i64>, i64>,
         away: i64,
         untracked: i64,
@@ -239,7 +279,7 @@ fn background_items(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow]) -> (i64, i64
             untracked: 0,
         });
         e.ms += d;
-        *e.titles.entry(crate::model::normalize_title(&r.title)).or_default() += d;
+        add_title(&mut e.titles, &r.title, ctx.cat(r), d);
         let mut covered = 0;
         for (fg, ms) in overlapping(rows, r.start, r.end) {
             covered += ms;
@@ -264,7 +304,7 @@ fn background_items(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow]) -> (i64, i64
                 cat: a.cat,
                 mixed: false,
                 ms: a.ms,
-                titles: sorted_totals(a.titles).into_iter().filter(|(t, _)| !t.is_empty()).take(5).collect(),
+                titles: page_titles(a.titles).into_iter().take(5).collect(),
             },
             via: a.via.map(str::to_string),
             during: sorted_totals(a.during),
@@ -286,9 +326,9 @@ pub fn summarize(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow], calls: &[SpanRo
     let mut switches = 0u32;
     let mut prev_app: Option<&str> = None;
     let mut cats: HashMap<Option<i64>, i64> = HashMap::new();
-    let mut apps: HashMap<&str, (i64, &str, HashMap<String, i64>)> = HashMap::new();
+    let mut apps: HashMap<&str, (i64, &str, TitleTotals)> = HashMap::new();
     let mut app_cat_ms: HashMap<(&str, Option<i64>), i64> = HashMap::new();
-    let mut domains: HashMap<&str, (i64, HashMap<String, i64>)> = HashMap::new();
+    let mut domains: HashMap<&str, (i64, TitleTotals)> = HashMap::new();
 
     for r in rows {
         let d = dur(r);
@@ -315,12 +355,12 @@ pub fn summarize(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow], calls: &[SpanRo
         }
         let a = apps.entry(&r.app_key).or_insert((0, &r.display, HashMap::new()));
         a.0 += d;
-        *a.2.entry(crate::model::normalize_title(&r.title)).or_default() += d;
+        add_title(&mut a.2, &r.title, cat, d);
         *app_cat_ms.entry((&r.app_key, cat)).or_default() += d;
         if let Some(dom) = r.domain.as_deref() {
             let e = domains.entry(dom).or_insert((0, HashMap::new()));
             e.0 += d;
-            *e.1.entry(crate::model::normalize_title(&r.title)).or_default() += d;
+            add_title(&mut e.1, &r.title, cat, d);
         }
     }
 
@@ -334,9 +374,6 @@ pub fn summarize(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow], calls: &[SpanRo
         parts.sort_unstable_by(|a, b| b.cmp(a));
         parts.get(1).is_some_and(|second| *second * 5 > total)
     };
-    let top_titles = |m: HashMap<String, i64>| {
-        sorted_totals(m).into_iter().filter(|(t, _)| !t.is_empty()).collect()
-    };
     let mut app_items: Vec<LedgerItem> = apps
         .into_iter()
         .map(|(k, (ms, display, titles))| LedgerItem {
@@ -345,7 +382,7 @@ pub fn summarize(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow], calls: &[SpanRo
             cat: app_cat(k),
             mixed: app_mixed(k, ms),
             ms,
-            titles: top_titles(titles),
+            titles: page_titles(titles),
         })
         .collect();
     app_items.sort_by(|a, b| b.ms.cmp(&a.ms));
@@ -357,7 +394,7 @@ pub fn summarize(ctx: &Ctx, rows: &[SpanRow], audio: &[SpanRow], calls: &[SpanRo
             cat: ctx.classifier.classify("", Some(k), ""),
             mixed: false,
             ms,
-            titles: top_titles(titles),
+            titles: page_titles(titles),
         })
         .collect();
     dom_items.sort_by(|a, b| b.ms.cmp(&a.ms));
@@ -646,8 +683,8 @@ mod tests {
 
     fn fixture() -> (Classifier, Vec<Category>) {
         let rules = vec![
-            Rule { id: 1, priority: 0, match_type: "app".into(), pattern: "code".into(), category_id: 1 },
-            Rule { id: 2, priority: 0, match_type: "app".into(), pattern: "reddit".into(), category_id: 2 },
+            Rule { id: 1, priority: 0, match_type: "app".into(), pattern: "code".into(), category_id: 1, domain: None, app_key: None },
+            Rule { id: 2, priority: 0, match_type: "app".into(), pattern: "reddit".into(), category_id: 2, domain: None, app_key: None },
         ];
         let cats = vec![
             Category { id: 1, name: "Deep Work".into(), slot: 1, kind: "productive".into() },
@@ -714,7 +751,44 @@ mod tests {
         let summary = summarize(&ctx, &rows, &[], &[]);
         assert_eq!(summary.apps[0].titles.len(), 7);
         assert_eq!(summary.domains[0].titles.len(), 7);
-        assert_eq!(summary.domains[0].titles.iter().map(|(_, ms)| ms).sum::<i64>(), 7 * MIN);
+        assert_eq!(summary.domains[0].titles.iter().map(|title| title.ms).sum::<i64>(), 7 * MIN);
+    }
+
+    #[test]
+    fn page_override_updates_page_and_category_totals() {
+        let page_rule = Rule {
+            id: 2,
+            priority: 100,
+            match_type: "title".into(),
+            pattern: "A lesson — YouTube".into(),
+            category_id: 1,
+            domain: Some("youtube.com".into()),
+            app_key: None,
+        };
+        let classifier = Classifier::new(vec![
+            Rule { id: 1, priority: 0, match_type: "domain".into(), pattern: "youtube.com".into(), category_id: 2, domain: None, app_key: None },
+            page_rule,
+        ]);
+        let cats = vec![
+            Category { id: 1, name: "Learning".into(), slot: 1, kind: "productive".into() },
+            Category { id: 2, name: "Entertainment".into(), slot: 2, kind: "distracting".into() },
+        ];
+        let ctx = Ctx::new(&classifier, &cats);
+        let rows = vec![SpanRow {
+            start: 0,
+            end: 2 * MIN,
+            app_key: "firefox".into(),
+            display: "Firefox".into(),
+            title: "A lesson — YouTube".into(),
+            domain: Some("youtube.com".into()),
+            afk: false,
+        }];
+
+        let summary = summarize(&ctx, &rows, &[], &[]);
+        assert_eq!(summary.productive_ms, 2 * MIN);
+        assert_eq!(summary.distracting_ms, 0);
+        assert_eq!(summary.domains[0].cat, Some(2));
+        assert_eq!(summary.domains[0].titles[0].cat, Some(1));
     }
 
     #[test]
@@ -745,7 +819,8 @@ mod tests {
         let view = day_view(&ctx, &rows, &[], &[], 0, 2 * MIN);
         assert_eq!(view.cells.len(), 1);
         assert_eq!(view.cells[0].title, "abc.pdf — Charta");
-        assert_eq!(view.summary.apps[0].titles, vec![("abc.pdf — Charta".into(), 2 * MIN)]);
+        assert_eq!(view.summary.apps[0].titles[0].title, "abc.pdf — Charta");
+        assert_eq!(view.summary.apps[0].titles[0].ms, 2 * MIN);
     }
 
     #[test]

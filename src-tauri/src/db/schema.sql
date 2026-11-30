@@ -31,7 +31,9 @@ CREATE TABLE IF NOT EXISTS rules (
     priority    INTEGER NOT NULL DEFAULT 0,  -- seeded = 0, user = 100
     match_type  TEXT NOT NULL CHECK (match_type IN ('app','domain','title')),
     pattern     TEXT NOT NULL,
-    category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE
+    category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    domain      TEXT,
+    app_key     TEXT
 );
 
 CREATE TABLE IF NOT EXISTS goals (

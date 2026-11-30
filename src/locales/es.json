@@ -213,6 +213,10 @@
     },
     "mixed": "Mixto",
     "mixedHint": "Repartido entre categorías según sitio o título. Haz clic para fijar una por defecto.",
+    "pageDefault": "Se usa la categoría predeterminada del sitio.",
+    "appPageDefault": "Se usa la categoría predeterminada de la app.",
+    "appDefault": "Predeterminado de la app",
+    "siteDefault": "Predeterminado del sitio",
     "showTitles": "Mostrar títulos de ventana",
     "sites": "Sitios",
     "sortMe": "Clasificar",
@@ -463,11 +467,12 @@
     "type": {
       "app": "app",
       "domain": "sitio",
+      "page": "página",
       "title": "título"
     },
     "yours": "Tus reglas",
     "yoursEmpty": "Las reglas que crees (clic derecho sobre cualquier cosa en Hoy, o el formulario de arriba) aparecen aquí.",
-    "yoursHint": "las reglas de sitio ganan a las de título y estas a las de app; las tuyas ganan a las integradas del mismo tipo"
+    "yoursHint": "las reglas de página ganan a las de sitio, luego a las de título y app; las tuyas ganan a las integradas del mismo tipo"
   },
   "select": {
     "filter": "Filtrar…"

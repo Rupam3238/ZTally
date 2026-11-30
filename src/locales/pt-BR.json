@@ -213,6 +213,10 @@
     },
     "mixed": "Misto",
     "mixedHint": "Dividido entre categorias por site ou título. Clique para definir um padrão.",
+    "pageDefault": "Usando a categoria padrão do site.",
+    "appPageDefault": "Usando a categoria padrão do app.",
+    "appDefault": "Padrão do app",
+    "siteDefault": "Padrão do site",
     "showTitles": "Mostrar títulos de janela",
     "sites": "Sites",
     "sortMe": "Classificar",
@@ -463,11 +467,12 @@
     "type": {
       "app": "app",
       "domain": "site",
+      "page": "página",
       "title": "título"
     },
     "yours": "Suas regras",
     "yoursEmpty": "As regras que você cria (botão direito em qualquer coisa em Hoje, ou o formulário acima) aparecem aqui.",
-    "yoursHint": "regras de site vencem as de título, que vencem as de app; as suas vencem as integradas do mesmo tipo"
+    "yoursHint": "regras de página vencem as de site, título e app; as suas vencem as integradas do mesmo tipo"
   },
   "select": {
     "filter": "Filtrar…"
